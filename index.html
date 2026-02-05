@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>CHINCHA INFIELES SIN ESCRÚPULOS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#0b0b0b;
+  color:#fff;
+}
+
+header{
+  text-align:center;
+  padding:15px;
+}
+
+h1{
+  font-size:28px;
+  font-weight:900;
+  background:linear-gradient(45deg,#ff00ff,#00ffff,#ffcc00);
+  -webkit-background-clip:text;
+  color:transparent;
+}
+
+.form{
+  max-width:380px;
+  margin:15px auto;
+  background:#1a1a1a;
+  padding:15px;
+  border-radius:12px;
+}
+
+.form input,
+.form textarea,
+.form button{
+  width:100%;
+  margin:6px 0;
+  padding:8px;
+  border-radius:6px;
+  border:none;
+}
+
+.form button{
+  background:#ff0055;
+  color:#fff;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+#ranking{
+  max-width:380px;
+  margin:auto;
+  padding:10px;
+}
+
+#contenedor{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+  gap:12px;
+  padding:15px;
+}
+
+/* CUADRO DEL CHISME */
+.cuadro{
+  background:#1c1c1c;
+  border-radius:12px;
+  padding:10px;
+  height:280px;
+  display:flex;
+  flex-direction:column;
+}
+
+.datos{
+  font-size:12px;
+  color:#ccc;
+  margin-bottom:6px;
+}
+
+.datos b{
+  color:#fff;
+}
+
+/* TEXTO DEL CHISME */
+.texto{
+  flex:1;
+  overflow-y:auto;
+  font-size:13px;
+  white-space:pre-wrap;
+  word-wrap:break-word;
+  line-height:1.4;
+  background:#141414;
+  padding:6px;
+  border-radius:6px;
+}
+
+.like{
+  margin-top:6px;
+  background:#ff0055;
+  border:none;
+  border-radius:6px;
+  color:#fff;
+  padding:6px;
+  cursor:pointer;
+}
+
+#paginacion{
+  text-align:center;
+  margin:10px;
+}
+
+#paginacion button{
+  margin:0 5px;
+  padding:6px 10px;
+  border:none;
+  border-radius:6px;
+  background:#ff0055;
+  color:#fff;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>CHINCHA INFIELES SIN ESCRÚPULOS</h1>
+</header>
+
+<div class="form">
+<input id="nombre" placeholder="Nombre y Apellidos">
+<input id="edad" placeholder="Edad (máx 2 dígitos)">
+<input id="distrito" placeholder="Distrito">
+<input id="instituto" placeholder="Instituto / Colegio / Uni">
+<input id="red" placeholder="Red social">
+<textarea id="chisme" placeholder="Cuenta el chisme..."></textarea>
+<button onclick="publicar()">Publicar</button>
+</div>
+
+<section id="ranking">
+<h3>🏆 TOP 3 MÁS LIKES</h3>
+<ol id="rankingLista"></ol>
+</section>
+
+<section id="contenedor"></section>
+
+<div id="paginacion">
+<button onclick="cambiarPagina(-1)">Anterior</button>
+<button onclick="cambiarPagina(1)">Siguiente</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig={
+apiKey:"AIzaSyAGjGdUWFly5MiLp5JED1rGcPmvgkYjP04",
+authDomain:"gentesinescrupulo.firebaseapp.com",
+projectId:"gentesinescrupulo",
+storageBucket:"gentesinescrupulo.firebasestorage.app",
+messagingSenderId:"810987914379",
+appId:"1:810987914379:web:91c6ac2bf64e089303008e"
+};
+
+if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore();
+
+const uid=localStorage.getItem("uid")||crypto.randomUUID();
+localStorage.setItem("uid",uid);
+
+let pagina=1;
+const POR_PAGINA=20;
+let chismesCache=[];
+
+/* VALIDACIONES */
+nombre.oninput=()=>nombre.value=nombre.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g,"");
+edad.oninput=()=>edad.value=edad.value.replace(/\D/g,"").slice(0,2);
+
+/* LIMITE 3 POR DIA */
+function puedePublicar(){
+const hoy=new Date().toISOString().slice(0,10);
+let data=JSON.parse(localStorage.getItem("limite"))||{};
+if(data.fecha!==hoy) data={fecha:hoy,count:0};
+if(data.count>=3) return false;
+data.count++;
+localStorage.setItem("limite",JSON.stringify(data));
+return true;
+}
+
+/* PUBLICAR */
+function publicar(){
+if(!puedePublicar()) return alert("Máx 3 chismes por día");
+
+if(!nombre.value||!chisme.value.trim()) return alert("Completa los campos");
+
+db.collection("chismes").add({
+nombre:nombre.value,
+edad:edad.value,
+distrito:distrito.value,
+instituto:instituto.value,
+red:red.value,
+chisme:chisme.value,
+likes:[],
+fecha:firebase.firestore.FieldValue.serverTimestamp()
+});
+
+nombre.value=edad.value=distrito.value=instituto.value=red.value=chisme.value="";
+}
+
+/* TIEMPO REAL */
+db.collection("chismes").orderBy("fecha","desc")
+.onSnapshot(snap=>{
+chismesCache=[];
+snap.forEach(d=>chismesCache.push({id:d.id,...d.data()}));
+render();
+ranking();
+});
+
+/* RENDER */
+function render(){
+contenedor.innerHTML="";
+const ini=(pagina-1)*POR_PAGINA;
+const fin=ini+POR_PAGINA;
+
+chismesCache.slice(ini,fin).forEach(c=>{
+const liked=c.likes.includes(uid);
+
+contenedor.innerHTML+=`
+<div class="cuadro">
+  <div class="datos">
+    <b>${c.nombre}</b> (${c.edad})<br>
+    ${c.distrito} · ${c.instituto}<br>
+    ${c.red}
+  </div>
+
+  <div class="texto">${c.chisme}</div>
+
+  <button class="like" onclick="like('${c.id}',${liked})">
+    ❤️ ${c.likes.length}
+  </button>
+</div>`;
+});
+}
+
+function cambiarPagina(n){
+pagina+=n;
+if(pagina<1) pagina=1;
+render();
+}
+
+/* LIKE */
+function like(id,liked){
+db.collection("chismes").doc(id).update({
+likes: liked
+? firebase.firestore.FieldValue.arrayRemove(uid)
+: firebase.firestore.FieldValue.arrayUnion(uid)
+});
+}
+
+/* RANKING */
+function ranking(){
+rankingLista.innerHTML="";
+[...chismesCache]
+.sort((a,b)=>b.likes.length-a.likes.length)
+.slice(0,3)
+.forEach(c=>{
+rankingLista.innerHTML+=`<li>${c.nombre} (${c.likes.length} ❤️)</li>`;
+});
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,186 @@
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #0b0b0b;
+  color: #fff;
+}
+
+/* HEADER */
+header {
+  text-align: center;
+  padding: 15px;
+}
+
+.titulo {
+  font-size: 28px;
+  font-weight: 900;
+  background: linear-gradient(45deg,#ff00ff,#00ffff,#ffcc00);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* BUSCADOR */
+#buscador {
+  display: block;
+  margin: 10px auto;
+  width: 160px;
+  padding: 8px;
+  border-radius: 6px;
+  border: none;
+  text-align: center;
+}
+
+/* FORMULARIO */
+#formulario {
+  max-width: 360px;
+  margin: 20px auto;
+  background: #1a1a1a;
+  padding: 15px;
+  border-radius: 12px;
+}
+
+#formulario input,
+#formulario textarea {
+  width: 100%;
+  margin: 6px 0;
+  padding: 8px;
+  border-radius: 6px;
+  border: none;
+}
+
+#formulario textarea {
+  resize: none;
+  height: 90px;
+}
+
+#formulario button {
+  width: 100%;
+  padding: 10px;
+  background: #ff0055;
+  color: #fff;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* CONTENEDOR DE CHISMES */
+#contenedor {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+  padding: 15px;
+}
+
+/* CUADRO INDIVIDUAL */
+.cuadro {
+  background: #1c1c1c;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  height: 280px;            /* 🔒 tamaño controlado */
+}
+
+/* DATOS */
+.cuadro .datos {
+  font-size: 12px;
+  opacity: 0.85;
+  margin-bottom: 6px;
+}
+
+.cuadro .datos b {
+  font-size: 14px;
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* CHISME */
+.cuadro .texto {
+  font-size: 13px;
+  line-height: 1.4;
+  flex: 1;
+  overflow-y: auto;        /* 🔥 scroll interno */
+  word-wrap: break-word;
+  white-space: pre-wrap;   /* 🔥 no todo corrido */
+  padding-right: 4px;
+}
+
+/* BOTÓN LIKE */
+.cuadro button {
+  margin-top: 8px;
+  background: #ff0055;
+  border: none;
+  color: #fff;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cuadro button.activo {
+  background: #38bdf8;
+}
+
+/* RANKING */
+#ranking {
+  max-width: 300px;
+  margin: auto;
+  text-align: center;
+}
+
+/* PAGINACIÓN */
+#paginacion {
+  text-align: center;
+  margin: 15px;
+}
+
+#paginacion button {
+  background: #ff0055;
+  color: #fff;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* MÓVIL */
+@media (max-width:480px){
+  .cuadro {
+    height: 260px;
+  }
+}
+/* ===== ANIMACIONES ===== */
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cuadro {
+  animation: aparecer 0.35s ease-out;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cuadro:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+}
+
+/* Like animado */
+.like {
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.like:active {
+  transform: scale(1.2);
+}
